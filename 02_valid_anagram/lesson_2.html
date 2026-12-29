@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>#02 — Valid Anagram (Frequency Counting) | NeetCode Offensive Python</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f6f8fa;
+    --border: #d1d9e0;
+    --text: #1f2328;
+    --muted: #656d76;
+    --accent: #0969da;
+    --green: #1a7f37;
+    --red: #cf222e;
+    --orange: #9a6700;
+    --purple: #8250df;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.4rem; margin-top: 2.5rem; margin-bottom: 1rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+  h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.5rem; color: var(--green); }
+  p, li { margin-bottom: 0.75rem; }
+  ul, ol { padding-left: 1.5rem; }
+  code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    background: var(--surface);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.9em;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+    line-height: 1.5;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 0.85rem;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tag-num { background: var(--accent); color: white; }
+  .tag-diff { background: var(--green); color: white; }
+  .tag-cat { background: var(--purple); color: white; }
+  .subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: rgba(9, 105, 218, 0.04);
+    padding: 1rem 1.25rem;
+    border-radius: 0 8px 8px 0;
+    margin: 1.25rem 0;
+  }
+  .callout-warn {
+    border-left-color: var(--orange);
+    background: rgba(154, 103, 0, 0.04);
+  }
+  .callout-success {
+    border-left-color: var(--green);
+    background: rgba(26, 127, 55, 0.04);
+  }
+  .callout strong { display: block; margin-bottom: 0.25rem; }
+  .task-box {
+    background: var(--surface);
+    border: 2px solid var(--green);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+  }
+  .task-box h2 { color: var(--green); border-bottom-color: var(--green); margin-top: 0.5rem; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li::before { content: "☐ "; color: var(--green); }
+  .filename { color: var(--orange); font-weight: bold; }
+  .comment { color: var(--muted); }
+  .neetcode-box {
+    background: var(--surface);
+    border: 2px solid var(--purple);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .neetcode-box h2 { color: var(--purple); border-bottom-color: var(--purple); margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+
+<span class="tag tag-num">#02</span> <span class="tag tag-diff">Easy</span> <span class="tag tag-cat">Arrays & Hashing</span>
+<h1>Valid Anagram</h1>
+<p class="subtitle">One concept: <strong>frequency counting with dictionaries</strong> — counting how many times each item appears.</p>
+
+<div class="callout">
+  <strong>What you already know</strong>
+  Sets (from #01) tell you <em>which</em> items exist. Today you learn dictionaries for counting — they tell you <em>how many times</em> each item appears. You used <code>.get()</code> briefly in the hints last time. Today it's the main tool.
+</div>
+
+<!-- ============================================ -->
+<h2>The Concept: Counting with Dictionaries</h2>
+
+<p>A dictionary maps keys to values. For counting, the key is the item and the value is how many times you've seen it.</p>
+
+<pre><code>data = [1, 2, 3, 2, 1, 1]
+
+counts = {}
+for item in data:
+    counts[item] = counts.get(item, 0) + 1
+
+print(counts)   <span class="comment"># {1: 3, 2: 2, 3: 1}</span></code></pre>
+
+<h3>Breaking down the key line</h3>
+<pre><code>counts[item] = counts.get(item, 0) + 1</code></pre>
+
+<p>Read it right to left:</p>
+<ul>
+  <li><code>counts.get(item, 0)</code> — "get the current count for this item. If it doesn't exist yet, use 0."</li>
+  <li><code>+ 1</code> — add one to it</li>
+  <li><code>counts[item] =</code> — store the new count back</li>
+</ul>
+
+<p>Walk through it with <code>[1, 2, 3, 2, 1, 1]</code>:</p>
+<pre><code><span class="comment"># Start: counts = {}</span>
+
+<span class="comment"># item = 1: counts.get(1, 0) = 0  → 0 + 1 = 1  → counts = {1: 1}</span>
+<span class="comment"># item = 2: counts.get(2, 0) = 0  → 0 + 1 = 1  → counts = {1: 1, 2: 1}</span>
+<span class="comment"># item = 3: counts.get(3, 0) = 0  → 0 + 1 = 1  → counts = {1: 1, 2: 1, 3: 1}</span>
+<span class="comment"># item = 2: counts.get(2, 0) = 1  → 1 + 1 = 2  → counts = {1: 1, 2: 2, 3: 1}</span>
+<span class="comment"># item = 1: counts.get(1, 0) = 1  → 1 + 1 = 2  → counts = {1: 2, 2: 2, 3: 1}</span>
+<span class="comment"># item = 1: counts.get(1, 0) = 2  → 2 + 1 = 3  → counts = {1: 3, 2: 2, 3: 1}</span></code></pre>
+
+<!-- ============================================ -->
+<h2>What's an Anagram?</h2>
+
+<p>"listen" and "silent" are anagrams — same letters, different order. Same idea with bytes: two byte sequences are anagrams if they contain the exact same bytes in the exact same quantities, just rearranged.</p>
+
+<pre><code>a = b"\x48\x31\xc0"
+b = b"\xc0\x48\x31"
+<span class="comment"># Same 3 bytes, different order → anagram</span>
+
+a = b"\x48\x31\xc0"
+b = b"\x48\x31\xff"
+<span class="comment"># Different bytes → NOT an anagram</span></code></pre>
+
+<h3>How to check: compare frequency counts</h3>
+<p>If two sequences have the same frequency count for every item, they're anagrams.</p>
+
+<pre><code>def count_items(data):
+    counts = {}
+    for item in data:
+        counts[item] = counts.get(item, 0) + 1
+    return counts
+
+a = "listen"
+b = "silent"
+
+print(count_items(a))   <span class="comment"># {'l': 1, 'i': 1, 's': 1, 't': 1, 'e': 1, 'n': 1}</span>
+print(count_items(b))   <span class="comment"># {'s': 1, 'i': 1, 'l': 1, 'e': 1, 'n': 1, 't': 1}</span>
+
+print(count_items(a) == count_items(b))   <span class="comment"># True — same counts!</span></code></pre>
+
+<div class="callout callout-success">
+  <strong>That's the entire Valid Anagram solution</strong>
+  Count the frequency of each item in both inputs. If the counts are equal, they're anagrams. Python lets you compare two dictionaries with <code>==</code> — it checks that every key has the same value in both.
+</div>
+
+<!-- ============================================ -->
+<h2>Comparing Dictionaries</h2>
+
+<p>Python's <code>==</code> on dictionaries checks if they have the same keys with the same values. Order doesn't matter.</p>
+
+<pre><code>a = {"x": 3, "y": 1}
+b = {"y": 1, "x": 3}
+print(a == b)   <span class="comment"># True — same contents</span>
+
+c = {"x": 3, "y": 2}
+print(a == c)   <span class="comment"># False — y has different count</span></code></pre>
+
+<!-- ============================================ -->
+<h2>Looping Over a Dictionary</h2>
+
+<p>You'll need this to print results nicely.</p>
+
+<pre><code>counts = {0x48: 3, 0x31: 5, 0xc0: 2}
+
+<span class="comment"># Loop over keys</span>
+for byte in counts:
+    print(f"0x{byte:02x}")
+
+<span class="comment"># Loop over keys AND values</span>
+for byte, count in counts.items():
+    print(f"0x{byte:02x} appears {count} times")</code></pre>
+
+<h3>Sorting by count (most frequent first)</h3>
+<pre><code>counts = {0x48: 3, 0x31: 5, 0xc0: 2}
+
+<span class="comment"># sorted() with key= tells it what to sort by</span>
+<span class="comment"># reverse=True makes it highest first</span>
+for byte, count in sorted(counts.items(), key=lambda x: x[1], reverse=True):
+    print(f"0x{byte:02x} — {count} times")
+
+<span class="comment"># Output:</span>
+<span class="comment"># 0x31 — 5 times</span>
+<span class="comment"># 0x48 — 3 times</span>
+<span class="comment"># 0xc0 — 2 times</span></code></pre>
+
+<div class="callout">
+  <strong>What's <code>lambda x: x[1]</code>?</strong>
+  It's a mini function. Each item from <code>counts.items()</code> is a tuple like <code>(0x48, 3)</code>. <code>x[0]</code> is the byte, <code>x[1]</code> is the count. So <code>key=lambda x: x[1]</code> means "sort by the count." You don't need to fully understand lambdas yet — just know this pattern for sorting dictionaries by value.
+</div>
+
+<!-- ============================================ -->
+<h2>Why This Matters for Offensive Work</h2>
+
+<p>Frequency analysis is one of the oldest techniques in cryptanalysis. If shellcode is XOR'd with a single-byte key, the most frequent byte in the ciphertext probably corresponds to the most common byte in the original (often <code>0x00</code> — null bytes are everywhere in binaries).</p>
+
+<p>So if you count byte frequencies and <code>0x41</code> appears the most, the XOR key is probably <code>0x41 ^ 0x00 = 0x41</code>.</p>
+
+<p>Your byte analyzer from #01 found <em>which</em> bytes repeated. Today's tool counts <em>how many times</em> — that's the difference between detection and analysis.</p>
+
+<!-- ============================================ -->
+<!-- TASK SECTION -->
+<!-- ============================================ -->
+
+<div class="task-box">
+<h2>🔧 Offensive Project — Payload Comparator</h2>
+
+<p>Build <span class="filename">payload_compare.py</span> — a tool that takes two binary files and reports whether they're byte-anagrams (same bytes, possibly different order), and shows the frequency breakdown of each.</p>
+
+<h3>Usage</h3>
+<pre><code>python3 payload_compare.py &lt;file1&gt; &lt;file2&gt;</code></pre>
+
+<h3>What it should do</h3>
+<ul class="checklist">
+  <li>Read both files as bytes</li>
+  <li>Count byte frequencies for each file (using a dictionary)</li>
+  <li>Print the top 5 most frequent bytes for each file (sorted by count, descending)</li>
+  <li>Compare the two frequency dicts — print whether the files are byte-anagrams or not</li>
+  <li>If they're NOT anagrams, print which bytes differ (present in one but not the other, or different counts)</li>
+</ul>
+
+<h3>Expected output</h3>
+<pre><code>$ python3 payload_compare.py sample_a.bin sample_b.bin
+[*] Payload Comparator
+[*] File A: sample_a.bin (20 bytes)
+[*] File B: sample_b.bin (20 bytes)
+
+[*] Top 5 bytes in A:
+    0x31 — 5 times
+    0x48 — 4 times
+    0xc0 — 2 times
+    0x6a — 2 times
+    0x4d — 1 times
+
+[*] Top 5 bytes in B:
+    0x31 — 5 times
+    0x48 — 4 times
+    0xc0 — 2 times
+    0x6a — 2 times
+    0x4d — 1 times
+
+[+] Result: ANAGRAM — same bytes, different arrangement</code></pre>
+
+<h3>Hints</h3>
+<ul>
+  <li>Write a <code>count_bytes(data)</code> function that returns a frequency dictionary — you'll call it twice</li>
+  <li>Compare the two dicts with <code>==</code></li>
+  <li>For the top 5: <code>sorted(counts.items(), key=lambda x: x[1], reverse=True)[:5]</code></li>
+</ul>
+
+<h3>Testing</h3>
+<pre><code><span class="comment"># Create two files that are anagrams (same bytes, shuffled):</span>
+python3 -c "open('a.bin','wb').write(b'\x48\x31\xc0\x48\x31\xff')"
+python3 -c "open('b.bin','wb').write(b'\xff\x48\x31\x48\xc0\x31')"
+
+<span class="comment"># Create a non-anagram:</span>
+python3 -c "open('c.bin','wb').write(b'\x48\x31\xc0\x48\x31\xAA')"</code></pre>
+
+<p style="margin-top: 1.5rem; color: var(--muted); font-style: italic;">
+  Should take 15–20 minutes. Paste your code when done.
+</p>
+</div>
+
+<!-- ============================================ -->
+<!-- NEETCODE SECTION -->
+<!-- ============================================ -->
+
+<div class="neetcode-box">
+<h2>📝 Now Do the NeetCode Problem</h2>
+
+<p>Once your project works, go solve the actual problem:</p>
+<p><strong>NeetCode — Valid Anagram</strong>: <a href="https://neetcode.io/problems/is-anagram" target="_blank">neetcode.io/problems/is-anagram</a></p>
+
+<p>Given two strings <code>s</code> and <code>t</code>, return <code>True</code> if <code>t</code> is an anagram of <code>s</code>, and <code>False</code> otherwise.</p>
+
+<p>Same concept you just used — count frequencies and compare.</p>
+</div>
+
+</body>
+</html>
