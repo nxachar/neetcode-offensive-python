@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>#03 — Two Sum (Hash Maps & Complement Lookup) | NeetCode Offensive Python</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f6f8fa;
+    --border: #d1d9e0;
+    --text: #1f2328;
+    --muted: #656d76;
+    --accent: #0969da;
+    --green: #1a7f37;
+    --red: #cf222e;
+    --orange: #9a6700;
+    --purple: #8250df;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.4rem; margin-top: 2.5rem; margin-bottom: 1rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+  h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.5rem; color: var(--green); }
+  p, li { margin-bottom: 0.75rem; }
+  ul, ol { padding-left: 1.5rem; }
+  code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    background: var(--surface);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.9em;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+    line-height: 1.5;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 0.85rem;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tag-num { background: var(--accent); color: white; }
+  .tag-diff { background: var(--green); color: white; }
+  .tag-cat { background: var(--purple); color: white; }
+  .subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: rgba(9, 105, 218, 0.04);
+    padding: 1rem 1.25rem;
+    border-radius: 0 8px 8px 0;
+    margin: 1.25rem 0;
+  }
+  .callout-warn {
+    border-left-color: var(--orange);
+    background: rgba(154, 103, 0, 0.04);
+  }
+  .callout-success {
+    border-left-color: var(--green);
+    background: rgba(26, 127, 55, 0.04);
+  }
+  .callout strong { display: block; margin-bottom: 0.25rem; }
+  .task-box {
+    background: var(--surface);
+    border: 2px solid var(--green);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+  }
+  .task-box h2 { color: var(--green); border-bottom-color: var(--green); margin-top: 0.5rem; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li::before { content: "☐ "; color: var(--green); }
+  .filename { color: var(--orange); font-weight: bold; }
+  .comment { color: var(--muted); }
+  .neetcode-box {
+    background: var(--surface);
+    border: 2px solid var(--purple);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .neetcode-box h2 { color: var(--purple); border-bottom-color: var(--purple); margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+
+<span class="tag tag-num">#03</span> <span class="tag tag-diff">Easy</span> <span class="tag tag-cat">Arrays & Hashing</span>
+<h1>Two Sum</h1>
+<p class="subtitle">One concept: <strong>hash maps as lookup tables</strong> — finding a complement instantly instead of searching for it.</p>
+
+<div class="callout">
+  <strong>What you already know</strong>
+  Sets (from #01) answer "does this item exist?" Dictionaries for counting (from #02) answer "how many times does each item appear?" Today's dictionaries answer a new question: <strong>"have I seen this value before, and where?"</strong>
+</div>
+
+<!-- ============================================ -->
+<h2>The Concept: Dicts as Lookup Tables</h2>
+
+<p>In #02, you stored <code>byte → count</code> (how many times you saw it). Today you store <code>value → index</code> (where you saw it).</p>
+
+<pre><code><span class="comment"># Counting dict (lesson #02) — "how many of each?"</span>
+counts = {}
+for byte in data:
+    counts[byte] = counts.get(byte, 0) + 1
+
+<span class="comment"># Lookup dict (today) — "where did I see each value?"</span>
+seen = {}
+for i, val in enumerate(data):
+    seen[val] = i</code></pre>
+
+<p>Both use dicts. Both give O(1) checks. The difference is what you're storing — a tally versus a position.</p>
+
+<!-- ============================================ -->
+<h2>New Python Tool: enumerate()</h2>
+
+<p>When you loop over a list, sometimes you need the item <em>and</em> its index. <code>enumerate()</code> gives you both:</p>
+
+<pre><code>shellcode = [0x48, 0x31, 0xc0, 0x48]
+
+<span class="comment"># Without enumerate — manual counter</span>
+i = 0
+for byte in shellcode:
+    print(f"[{i}] 0x{byte:02x}")
+    i += 1
+
+<span class="comment"># With enumerate — same result, cleaner</span>
+for i, byte in enumerate(shellcode):
+    print(f"[{i}] 0x{byte:02x}")
+
+<span class="comment"># [0] 0x48</span>
+<span class="comment"># [1] 0x31</span>
+<span class="comment"># [2] 0xc0</span>
+<span class="comment"># [3] 0x48</span></code></pre>
+
+<p><code>enumerate()</code> returns pairs of <code>(index, value)</code>. The <code>for i, byte in ...</code> syntax unpacks each pair into two variables. Use it whenever you need to know an item's position while looping.</p>
+
+<!-- ============================================ -->
+<h2>The Complement Trick</h2>
+
+<p>The Two Sum problem: given a list of numbers and a target, find <strong>two numbers that add up to the target</strong>. Return their indices.</p>
+
+<pre><code>nums = [2, 7, 5, 3]
+target = 10
+<span class="comment"># Answer: [1, 3] — because nums[1] + nums[3] = 7 + 3 = 10</span></code></pre>
+
+<h3>The brute force way</h3>
+
+<p>Check every possible pair with two nested loops:</p>
+
+<pre><code>def two_sum_brute(nums, target):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return [i, j]
+    return []</code></pre>
+
+<p>This checks every combination. For each element, it scans every element after it. With 10,000 items that's ~50 million comparisons. O(n²).</p>
+
+<h3>The smart way: compute what you need, then look it up</h3>
+
+<p>Instead of checking every pair, ask a smarter question: <strong>"I have this number. What number do I <em>need</em> to reach the target?"</strong> That needed number is called the <strong>complement</strong>.</p>
+
+<pre><code>complement = target - current_number
+
+<span class="comment"># target = 10, current = 3</span>
+<span class="comment"># complement = 10 - 3 = 7</span>
+<span class="comment"># "I need a 7. Have I seen one?"</span></code></pre>
+
+<p>Store every number you've seen in a dict as you go. For each new number, compute the complement and check the dict. If the complement is there, you found your pair. Dict lookup is O(1) — instant, no matter how big the data.</p>
+
+<pre><code>def two_sum(nums, target):
+    seen = {}  <span class="comment"># value → index where we saw it</span>
+
+    for i, num in enumerate(nums):
+        complement = target - num
+
+        if complement in seen:
+            return [seen[complement], i]
+
+        seen[num] = i
+
+    return []</code></pre>
+
+<h3>Walk through it</h3>
+
+<pre><code>nums = [2, 7, 5, 3], target = 10
+
+<span class="comment"># Start: seen = {}</span>
+
+<span class="comment"># i=0, num=2:  complement = 10 - 2 = 8.  8 in seen? No.   seen = {2: 0}</span>
+<span class="comment"># i=1, num=7:  complement = 10 - 7 = 3.  3 in seen? No.   seen = {2: 0, 7: 1}</span>
+<span class="comment"># i=2, num=5:  complement = 10 - 5 = 5.  5 in seen? No.   seen = {2: 0, 7: 1, 5: 2}</span>
+<span class="comment"># i=3, num=3:  complement = 10 - 3 = 7.  7 in seen? YES!  It's at index 1.</span>
+<span class="comment">#              Return [1, 3]</span></code></pre>
+
+<p>One pass through the list. Each step does one dict lookup. Done.</p>
+
+<div class="callout callout-success">
+  <strong>That's the entire Two Sum solution</strong>
+  For each number: compute <code>target - num</code>. Check if it's in a dict of previously seen values. If yes, return both indices. If no, add the current number to the dict and continue. The dict turns an O(n) inner search into an O(1) lookup.
+</div>
+
+<!-- ============================================ -->
+<h2>Time & Space Complexity</h2>
+
+<p>The brute force runs two nested loops over the list. The hash map replaces the inner loop with a dict lookup:</p>
+
+<pre><code><span class="comment"># Brute force</span>
+<span class="comment"># Time:  O(n²) — two nested loops, every pair checked</span>
+<span class="comment"># Space: O(1)  — no extra storage</span>
+
+<span class="comment"># Hash map</span>
+<span class="comment"># Time:  O(n)  — single loop, each lookup is O(1)</span>
+<span class="comment"># Space: O(n)  — dict storing up to n items</span></code></pre>
+
+<div class="callout">
+  <strong>The time-space tradeoff</strong>
+  You trade memory for speed. The dict uses O(n) memory, but it eliminates an entire nested loop — dropping O(n²) down to O(n). This tradeoff is almost always worth it. Whenever you catch yourself writing nested loops where the inner loop just <em>searches</em> for something, stop and ask: "can I look this up in a dict instead?"
+</div>
+
+<!-- ============================================ -->
+<h2>Why This Matters for Offensive Work</h2>
+
+<p>The complement pattern — "compute what I need, check if I have it" — shows up constantly:</p>
+
+<ul>
+  <li><strong>Buffer fitting</strong> — You have a fixed-size buffer in an exploit and multiple shellcode modules. You need two that fit exactly. That's Two Sum where the target is your buffer size.</li>
+  <li><strong>Crypto / XOR analysis</strong> — When you know a plaintext byte and need to find which key byte XORs to a known ciphertext, you're computing complements.</li>
+  <li><strong>ROP chains</strong> — Finding two gadget offsets that combine to a target address is the same pattern applied to exploit development.</li>
+</ul>
+
+<p>Your byte analyzer from #01 found <em>which</em> bytes repeated. Your payload comparator from #02 counted <em>how many times</em>. Today's tool finds <em>which pairs combine</em> to produce a target — that's the difference between analysis and construction.</p>
+
+<!-- ============================================ -->
+<!-- TASK SECTION -->
+<!-- ============================================ -->
+
+<div class="task-box">
+<h2>🔧 Blue Team Project — Exfil Detector</h2>
+
+<p>Build <span class="filename">exfil_detect.py</span> — a forensic analysis tool. Threat intel says an adversary exfiltrated a file of <strong>known size</strong> by splitting it across exactly <strong>two outbound transfers</strong>. You have a log of transfer sizes from firewall/proxy logs. Find which two transfers sum to the known file size.</p>
+
+<h3>Why this matters</h3>
+<p>Splitting exfiltration across multiple connections is a real TTP — it evades size-based alerts and blends into normal traffic. During IR, analysts correlate transfer sizes from netflow or proxy logs against known stolen file sizes. You're building the matching logic.</p>
+
+<h3>Usage</h3>
+<pre><code>python3 exfil_detect.py &lt;transfer_log&gt; &lt;file_size&gt;</code></pre>
+
+<h3>Input file format</h3>
+<p>Plain text, one integer per line — each is a transfer size in bytes from the log:</p>
+<pre><code>14200
+8730
+52100
+31400
+20870
+9500</code></pre>
+
+<h3>What it should do</h3>
+<ul class="checklist">
+  <li>Read the log file, one transfer size per line</li>
+  <li>Use the <strong>complement trick</strong>: for each size, compute <code>needed = file_size - current_size</code>, check if <code>needed</code> is already in your dict</li>
+  <li>Print the matched pair with their line numbers (use <code>enumerate()</code>)</li>
+  <li>If no pair matches, say so</li>
+</ul>
+
+<h3>Expected output</h3>
+<pre><code>$ python3 exfil_detect.py transfers.txt 40130
+[*] Exfil Detector
+[*] Loaded 6 transfers from transfers.txt
+[*] Target file size: 40130 bytes
+
+[+] Match: transfer 1 (8730 bytes) + transfer 4 (31400 bytes) = 40130 bytes
+
+$ python3 exfil_detect.py transfers.txt 99999
+[*] Exfil Detector
+[*] Loaded 6 transfers from transfers.txt
+[*] Target file size: 99999 bytes
+
+[-] No matching transfer pair found
+</code></pre>
+
+<h3>Hints</h3>
+<ul>
+  <li>The core logic is exactly <code>two_sum()</code> from the lesson — dict of <code>size → index</code>, compute complement, check dict</li>
+  <li>Read lines and convert: <code>int(line.strip())</code></li>
+  <li>Use <code>enumerate()</code> to track which transfer is which</li>
+  <li>A transfer can't pair with itself — the dict check handles this naturally if you check <em>before</em> inserting the current value</li>
+</ul>
+
+<h3>Testing</h3>
+<pre><code><span class="comment"># Create a test transfer log:</span>
+printf "14200\n8730\n52100\n31400\n20870\n9500\n" > transfers.txt
+
+<span class="comment"># Should find: 8730 + 31400 = 40130</span>
+python3 exfil_detect.py transfers.txt 40130
+
+<span class="comment"># Should find no pair:</span>
+python3 exfil_detect.py transfers.txt 99999
+
+<span class="comment"># Edge case — two equal transfers:</span>
+printf "5000\n10000\n5000\n" > transfers2.txt
+python3 exfil_detect.py transfers2.txt 10000</code></pre>
+
+<p style="margin-top: 1.5rem; color: var(--muted); font-style: italic;">
+  Should take 10–15 minutes. This is <code>two_sum()</code> with file I/O around it — ~15 lines. Paste your code when done.
+</p>
+</div>
+
+<!-- ============================================ -->
+<!-- NEETCODE SECTION -->
+<!-- ============================================ -->
+
+<div class="neetcode-box">
+<h2>📝 Now Do the NeetCode Problem</h2>
+
+<p>Once your project works, go solve the actual problem:</p>
+<p><strong>NeetCode — Two Integer Sum</strong>: <a href="https://neetcode.io/problems/two-integer-sum" target="_blank">neetcode.io/problems/two-integer-sum</a></p>
+
+<p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return the indices of the two numbers that add up to <code>target</code>.</p>
+
+<p>You already know the complement trick — apply it directly.</p>
+</div>
+
+</body>
+</html>
