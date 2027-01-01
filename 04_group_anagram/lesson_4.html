@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>#04 — Group Anagrams (Sorting as Keys & Dicts of Lists) | NeetCode Offensive Python</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f6f8fa;
+    --border: #d1d9e0;
+    --text: #1f2328;
+    --muted: #656d76;
+    --accent: #0969da;
+    --green: #1a7f37;
+    --red: #cf222e;
+    --orange: #9a6700;
+    --purple: #8250df;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.4rem; margin-top: 2.5rem; margin-bottom: 1rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+  h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.5rem; color: var(--green); }
+  p, li { margin-bottom: 0.75rem; }
+  ul, ol { padding-left: 1.5rem; }
+  code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    background: var(--surface);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.9em;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+    line-height: 1.5;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 0.85rem;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tag-num { background: var(--accent); color: white; }
+  .tag-diff { background: var(--orange); color: white; }
+  .tag-cat { background: var(--purple); color: white; }
+  .subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: rgba(9, 105, 218, 0.04);
+    padding: 1rem 1.25rem;
+    border-radius: 0 8px 8px 0;
+    margin: 1.25rem 0;
+  }
+  .callout-warn {
+    border-left-color: var(--orange);
+    background: rgba(154, 103, 0, 0.04);
+  }
+  .callout-success {
+    border-left-color: var(--green);
+    background: rgba(26, 127, 55, 0.04);
+  }
+  .callout strong { display: block; margin-bottom: 0.25rem; }
+  .task-box {
+    background: var(--surface);
+    border: 2px solid var(--green);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+  }
+  .task-box h2 { color: var(--green); border-bottom-color: var(--green); margin-top: 0.5rem; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li::before { content: "☐ "; color: var(--green); }
+  .filename { color: var(--orange); font-weight: bold; }
+  .comment { color: var(--muted); }
+  .neetcode-box {
+    background: var(--surface);
+    border: 2px solid var(--purple);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .neetcode-box h2 { color: var(--purple); border-bottom-color: var(--purple); margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+
+<span class="tag tag-num">#04</span> <span class="tag tag-diff">Medium</span> <span class="tag tag-cat">Arrays & Hashing</span>
+<h1>Group Anagrams</h1>
+<p class="subtitle">One concept: <strong>grouping items by a computed key</strong> — sorting a string to create a fingerprint, then collecting everything that shares it.</p>
+
+<div class="callout">
+  <strong>What you already know</strong>
+  Sets answer "does this exist?" (#01). Frequency dicts answer "how many of each?" (#02). Lookup dicts answer "have I seen this, and where?" (#03). Today's dicts answer a new question: <strong>"which items belong in the same group?"</strong>
+</div>
+
+<!-- ============================================ -->
+<h2>The Concept: Dicts of Lists</h2>
+
+<p>So far, every dict you've built stored <strong>one value per key</strong> — a count, an index, a filename. Today you store <strong>a list per key</strong>, so you can group multiple items under the same label.</p>
+
+<pre><code><span class="comment"># Old pattern — one value per key</span>
+seen = {}
+seen[80] = "http"
+seen[443] = "https"
+
+<span class="comment"># New pattern — a list per key</span>
+groups = {}
+key = "web"
+if key not in groups:
+    groups[key] = []       <span class="comment"># create empty list on first encounter</span>
+groups[key].append(80)     <span class="comment"># add to the list</span>
+groups[key].append(443)
+
+print(groups)
+<span class="comment"># {"web": [80, 443]}</span></code></pre>
+
+<p>The pattern is always the same: <strong>check if the key exists → if not, create an empty list → append to it</strong>.</p>
+
+<pre><code><span class="comment"># Grouping ports by protocol</span>
+services = [("http", 80), ("https", 443), ("http", 8080), ("dns", 53), ("dns", 5353)]
+
+groups = {}
+for proto, port in services:
+    if proto not in groups:
+        groups[proto] = []
+    groups[proto].append(port)
+
+print(groups)
+<span class="comment"># {"http": [80, 8080], "https": [443], "dns": [53, 5353]}</span></code></pre>
+
+<!-- ============================================ -->
+<h2>New Python Tool: <code>sorted()</code> on Strings</h2>
+
+<p><code>sorted()</code> takes any iterable and returns a <strong>new sorted list</strong>. When you pass it a string, it splits into characters and sorts them alphabetically:</p>
+
+<pre><code>sorted("eat")       <span class="comment"># ['a', 'e', 't']</span>
+sorted("tea")       <span class="comment"># ['a', 'e', 't']  ← same!</span>
+sorted("ate")       <span class="comment"># ['a', 'e', 't']  ← same again!</span>
+sorted("bat")       <span class="comment"># ['a', 'b', 't']  ← different</span></code></pre>
+
+<p>Anagrams have the same letters in different order — so their sorted versions are <strong>always identical</strong>. That sorted version becomes a fingerprint you can use as a dict key to group them.</p>
+
+<!-- ============================================ -->
+<h2>The Problem: Lists Can't Be Dict Keys</h2>
+
+<p><code>sorted()</code> returns a list, but Python won't let you use a list as a dict key:</p>
+
+<pre><code>groups = {}
+key = sorted("eat")          <span class="comment"># ['a', 'e', 't'] — this is a list</span>
+groups[key] = "eat"           <span class="comment"># TypeError: unhashable type: 'list'</span></code></pre>
+
+<p>Why? Dict keys must be <strong>immutable</strong> (they can't change after creation). Lists are mutable — you can <code>.append()</code> to them, change elements, etc. If a key could change, the dict wouldn't know where to find it anymore.</p>
+
+<p>The fix: convert the list to a <strong>tuple</strong>. Tuples are like lists but immutable — you can't change them after creation, so Python allows them as dict keys:</p>
+
+<pre><code>key = tuple(sorted("eat"))    <span class="comment"># ('a', 'e', 't') — parentheses, not brackets</span>
+key = tuple(sorted("tea"))    <span class="comment"># ('a', 'e', 't') — same tuple!</span>
+
+groups = {}
+groups[key] = ["eat", "tea"]  <span class="comment"># ✓ works</span></code></pre>
+
+<div class="callout callout-warn">
+  <strong>Tuples vs Lists — quick reference</strong>
+  <code>[1, 2, 3]</code> = list (mutable, can't be a dict key)<br>
+  <code>(1, 2, 3)</code> = tuple (immutable, can be a dict key)<br>
+  Convert with <code>tuple(my_list)</code>. That's all you need today.
+</div>
+
+<!-- ============================================ -->
+<h2>Putting It Together: Group Anagrams</h2>
+
+<p>Combine the two ideas — sorted string as the key, list of words as the value:</p>
+
+<pre><code>words = ["eat", "tea", "tan", "ate", "nat", "bat"]
+
+groups = {}
+for word in words:
+    key = tuple(sorted(word))       <span class="comment"># ('a', 'e', 't') for eat/tea/ate</span>
+    if key not in groups:
+        groups[key] = []
+    groups[key].append(word)
+
+print(list(groups.values()))
+<span class="comment"># [['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]</span></code></pre>
+
+<p>Let's walk through the first few iterations:</p>
+
+<pre><code><span class="comment"># word = "eat"</span>
+key = tuple(sorted("eat"))   <span class="comment"># ('a', 'e', 't')</span>
+<span class="comment"># key not in groups → create empty list</span>
+<span class="comment"># groups = {('a','e','t'): ["eat"]}</span>
+
+<span class="comment"># word = "tea"</span>
+key = tuple(sorted("tea"))   <span class="comment"># ('a', 'e', 't') — same key!</span>
+<span class="comment"># key already exists → append</span>
+<span class="comment"># groups = {('a','e','t'): ["eat", "tea"]}</span>
+
+<span class="comment"># word = "tan"</span>
+key = tuple(sorted("tan"))   <span class="comment"># ('a', 'n', 't') — different key</span>
+<span class="comment"># key not in groups → create new list</span>
+<span class="comment"># groups = {('a','e','t'): ["eat", "tea"], ('a','n','t'): ["tan"]}</span></code></pre>
+
+<!-- ============================================ -->
+<h2>New Python Tool: <code>.values()</code></h2>
+
+<p>At the end you need just the groups, not the keys. <code>.values()</code> gives you all the values from a dict:</p>
+
+<pre><code>groups = {"web": [80, 443], "dns": [53, 5353]}
+
+groups.keys()       <span class="comment"># dict_keys(["web", "dns"])</span>
+groups.values()     <span class="comment"># dict_values([[80, 443], [53, 5353]])</span>
+
+<span class="comment"># Wrap in list() if you need an actual list:</span>
+list(groups.values())   <span class="comment"># [[80, 443], [53, 5353]]</span></code></pre>
+
+<!-- ============================================ -->
+<h2>Time &amp; Space Complexity</h2>
+
+<p>For <code>n</code> strings, each of average length <code>k</code>:</p>
+
+<ul>
+  <li><strong>Time:</strong> O(n · k log k) — you sort each string (k log k) and do it n times</li>
+  <li><strong>Space:</strong> O(n · k) — storing all strings in the dict</li>
+</ul>
+
+<div class="callout callout-success">
+  <strong>Why not brute force?</strong>
+  You <em>could</em> compare every pair of strings to check if they're anagrams — that's O(n² · k). The sorting approach turns each comparison into a dict lookup (O(1)), just like Two Sum replaced the inner loop with a dict.
+</div>
+
+<!-- ============================================ -->
+<h2>Why This Matters for Security Work</h2>
+
+<p>The "group by computed key" pattern shows up everywhere in blue team and analysis work: grouping log entries by event type, clustering malware samples by shared traits (import hashes, section names), deduplicating IOCs, or sorting breach data by patterns. Any time you need to bucket a pile of things by some shared property, it's this pattern.</p>
+
+<!-- ============================================ -->
+<!-- PROJECT SECTION -->
+<!-- ============================================ -->
+
+<div class="task-box">
+<h2>🔧 Blue Team Project — Password Variant Detector</h2>
+
+<p>Build <span class="filename">pw_variants.py</span> — a breach analysis tool. Given a dump of passwords (one per line), find groups of passwords that are just rearrangements of each other (anagrams). Defenders use this to identify users with trivially similar passwords — if one is cracked, its rearrangements fall instantly.</p>
+
+<h3>Why this matters</h3>
+<p>During breach analysis, finding password patterns saves time. If <code>password</code> gets cracked, you immediately know <code>drowssap</code>, <code>asswordp</code>, and any other rearrangement is compromised too. Tools like Hashcat have rules for this — you're building the detection side.</p>
+
+<h3>Usage</h3>
+<pre><code>python3 pw_variants.py &lt;password_file&gt;</code></pre>
+
+<h3>What it should do</h3>
+<ul class="checklist">
+  <li>Read the password file, one password per line</li>
+  <li>Group passwords that are anagrams of each other — use <code>tuple(sorted(pw))</code> as the dict key</li>
+  <li>Print only groups with 2+ passwords (the variants)</li>
+  <li>Report how many variant groups and how many total at-risk passwords were found</li>
+</ul>
+
+<h3>Expected output</h3>
+<pre><code>$ python3 pw_variants.py passwords.txt
+[*] Password Variant Detector
+[*] Loaded 8 passwords from passwords.txt
+
+[+] Variant group: password, drowssap
+[+] Variant group: admin123, 321nimda, 123admin
+[+] Variant group: letmein, nietmel
+
+[*] 3 variant groups found (6 passwords are trivial rearrangements)
+
+$ python3 pw_variants.py unique.txt
+[*] Password Variant Detector
+[*] Loaded 4 passwords from unique.txt
+
+[*] No variant groups found — all passwords are unique
+</code></pre>
+
+<h3>Hints</h3>
+<ul>
+  <li>The core logic is exactly the Group Anagrams solution — <code>tuple(sorted(pw))</code> as key, append <code>pw</code> to the list</li>
+  <li>After grouping, loop through <code>groups.values()</code> and print only groups where <code>len(group) > 1</code></li>
+  <li>Remember <code>.strip()</code> on each line</li>
+  <li>Count variant groups and total affected passwords for the summary</li>
+</ul>
+
+<h3>Testing</h3>
+<pre><code><span class="comment"># Create a test password dump:</span>
+printf "password\nadmin123\ndrowssap\n321nimda\nletmein\n123admin\nsecure99\nnietmel\n" > passwords.txt
+
+<span class="comment"># Should find 3 variant groups:</span>
+python3 pw_variants.py passwords.txt
+
+<span class="comment"># Test with all unique passwords (no groups):</span>
+printf "hunter2\nCorrectHorseBatteryStaple\nqwerty\n" > unique.txt
+python3 pw_variants.py unique.txt
+
+<span class="comment"># Edge case — case sensitive (Password ≠ password):</span>
+printf "Password\npassword\n" > case.txt
+python3 pw_variants.py case.txt</code></pre>
+
+<p style="margin-top: 1.5rem; color: var(--muted); font-style: italic;">
+  Should take 10–15 minutes. The grouping logic is ~10 lines — the rest is file I/O and printing. Paste your code when done.
+</p>
+</div>
+
+<!-- ============================================ -->
+<!-- NEETCODE SECTION -->
+<!-- ============================================ -->
+
+<div class="neetcode-box">
+<h2>📝 Now Do the NeetCode Problem</h2>
+
+<p>Once your project works, go solve the actual problem:</p>
+<p><strong>NeetCode — Anagram Groups</strong>: <a href="https://neetcode.io/problems/anagram-groups" target="_blank">neetcode.io/problems/anagram-groups</a></p>
+
+<p>Given an array of strings <code>strs</code>, group all anagrams together into sublists. You may return the output in any order.</p>
+
+<p>You already know the pattern — <code>tuple(sorted(s))</code> as key, append to list, return <code>.values()</code>.</p>
+</div>
+
+</body>
+</html>
