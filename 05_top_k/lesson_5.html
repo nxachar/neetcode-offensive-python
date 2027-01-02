@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>#05 — Top K Frequent Elements (Sorting by Custom Keys) | NeetCode Offensive Python</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f6f8fa;
+    --border: #d1d9e0;
+    --text: #1f2328;
+    --muted: #656d76;
+    --accent: #0969da;
+    --green: #1a7f37;
+    --red: #cf222e;
+    --orange: #9a6700;
+    --purple: #8250df;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.4rem; margin-top: 2.5rem; margin-bottom: 1rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+  h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.5rem; color: var(--green); }
+  p, li { margin-bottom: 0.75rem; }
+  ul, ol { padding-left: 1.5rem; }
+  code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    background: var(--surface);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.9em;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+    line-height: 1.5;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 0.85rem;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tag-num { background: var(--accent); color: white; }
+  .tag-diff { background: var(--orange); color: white; }
+  .tag-cat { background: var(--purple); color: white; }
+  .subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: rgba(9, 105, 218, 0.04);
+    padding: 1rem 1.25rem;
+    border-radius: 0 8px 8px 0;
+    margin: 1.25rem 0;
+  }
+  .callout-warn {
+    border-left-color: var(--orange);
+    background: rgba(154, 103, 0, 0.04);
+  }
+  .callout-success {
+    border-left-color: var(--green);
+    background: rgba(26, 127, 55, 0.04);
+  }
+  .callout strong { display: block; margin-bottom: 0.25rem; }
+  .task-box {
+    background: var(--surface);
+    border: 2px solid var(--green);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+  }
+  .task-box h2 { color: var(--green); border-bottom-color: var(--green); margin-top: 0.5rem; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li::before { content: "☐ "; color: var(--green); }
+  .filename { color: var(--orange); font-weight: bold; }
+  .comment { color: var(--muted); }
+  .neetcode-box {
+    background: var(--surface);
+    border: 2px solid var(--purple);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .neetcode-box h2 { color: var(--purple); border-bottom-color: var(--purple); margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+
+<span class="tag tag-num">#05</span> <span class="tag tag-diff">Medium</span> <span class="tag tag-cat">Arrays & Hashing</span>
+<h1>Top K Frequent Elements</h1>
+<p class="subtitle">One concept: <strong>sorting by a computed value</strong> — count frequencies (you know this), then rank items by their count and grab the top K.</p>
+
+<div class="callout">
+  <strong>What you already know</strong>
+  Frequency counting with <code>.get()</code> (#02). Grouping items by a computed key (#04). Today you combine frequency counting with <strong>sorting by those counts</strong> to answer: "which items show up the most?"
+</div>
+
+<!-- ============================================ -->
+<h2>The Problem</h2>
+
+<p>Given an array of integers and a number <code>k</code>, return the <code>k</code> elements that appear most frequently.</p>
+
+<pre><code>nums = [1, 1, 1, 2, 2, 3],  k = 2
+<span class="comment"># 1 appears 3 times, 2 appears 2 times, 3 appears 1 time</span>
+<span class="comment"># top 2 → [1, 2]</span></code></pre>
+
+<p>Step 1 is easy — you already know how to count frequencies with a dict. The new part is step 2: <strong>sorting by those frequencies</strong> and picking the top K.</p>
+
+<!-- ============================================ -->
+<h2>New Python Tool: <code>.items()</code></h2>
+
+<p>You've used dicts to store and look up values. But sometimes you need to loop through <strong>every key-value pair</strong> at once. That's what <code>.items()</code> does:</p>
+
+<pre><code>ports = {"http": 80, "https": 443, "dns": 53}
+
+for name, number in ports.items():
+    print(f"{name} → {number}")
+
+<span class="comment"># http → 80</span>
+<span class="comment"># https → 443</span>
+<span class="comment"># dns → 53</span></code></pre>
+
+<p><code>.items()</code> gives you tuples of <code>(key, value)</code>. The <code>for name, number</code> syntax <strong>unpacks</strong> each tuple into two variables — same idea as <code>for proto, port in services</code> from lesson #04.</p>
+
+<p>Compare with what you've already seen:</p>
+
+<pre><code>ports.keys()     <span class="comment"># just the keys:   ["http", "https", "dns"]</span>
+ports.values()   <span class="comment"># just the values: [80, 443, 53]</span>
+ports.items()    <span class="comment"># both together:   [("http", 80), ("https", 443), ("dns", 53)]</span></code></pre>
+
+<!-- ============================================ -->
+<h2>New Python Tool: <code>sorted()</code> with <code>key=</code></h2>
+
+<p>You used <code>sorted()</code> in lesson #04 to sort characters in a string. By default it sorts in ascending order (A→Z, 0→9). But what if you want to sort by something <strong>other</strong> than the values themselves?</p>
+
+<p>The <code>key=</code> parameter tells <code>sorted()</code> <em>what to sort by</em>:</p>
+
+<pre><code><span class="comment"># Sort strings by their length instead of alphabetically</span>
+words = ["firewall", "ids", "siem", "av"]
+sorted(words)              <span class="comment"># ['av', 'firewall', 'ids', 'siem']  (alphabetical)</span>
+sorted(words, key=len)     <span class="comment"># ['av', 'ids', 'siem', 'firewall']  (by length)</span></code></pre>
+
+<p><code>key=len</code> says: "for each item, call <code>len()</code> on it, and sort by that result." You're passing the <strong>function itself</strong> (no parentheses) — not calling it.</p>
+
+<p>Add <code>reverse=True</code> to flip the order (highest first):</p>
+
+<pre><code>sorted(words, key=len, reverse=True)
+<span class="comment"># ['firewall', 'siem', 'ids', 'av']  (longest first)</span></code></pre>
+
+<!-- ============================================ -->
+<h2>Combining Them: Top K Frequent</h2>
+
+<p>Now put frequency counting and custom sorting together:</p>
+
+<pre><code>nums = [1, 1, 1, 2, 2, 3]
+k = 2
+
+<span class="comment"># Step 1: Count frequencies (you know this from lesson #02)</span>
+count = {}
+for num in nums:
+    count[num] = count.get(num, 0) + 1
+<span class="comment"># count = {1: 3, 2: 2, 3: 1}</span>
+
+<span class="comment"># Step 2: Sort keys by their frequency (highest first)</span>
+ranked = sorted(count, key=count.get, reverse=True)
+<span class="comment"># ranked = [1, 2, 3]</span>
+
+<span class="comment"># Step 3: Take the first k</span>
+result = ranked[:k]
+<span class="comment"># result = [1, 2]</span></code></pre>
+
+<p>Let's break down the key line:</p>
+
+<pre><code>ranked = sorted(count, key=count.get, reverse=True)</code></pre>
+
+<ul>
+  <li><code>sorted(count)</code> — iterating over a dict gives you its keys: <code>[1, 2, 3]</code></li>
+  <li><code>key=count.get</code> — for each key, look up its value in <code>count</code>. So it sorts 1 by 3, sorts 2 by 2, sorts 3 by 1</li>
+  <li><code>reverse=True</code> — highest count first</li>
+</ul>
+
+<p><code>count.get</code> works here because <code>.get</code> is a function that takes a key and returns its value — exactly what <code>key=</code> expects. No parentheses because you're passing the function, not calling it.</p>
+
+<!-- ============================================ -->
+<h2>New Python Tool: Slicing with <code>[:k]</code></h2>
+
+<p>You need the first <code>k</code> items from the sorted list. Python's slice syntax does this:</p>
+
+<pre><code>ranked = [1, 2, 3, 4, 5]
+
+ranked[:2]     <span class="comment"># [1, 2]       — first 2</span>
+ranked[:3]     <span class="comment"># [1, 2, 3]    — first 3</span>
+ranked[2:]     <span class="comment"># [3, 4, 5]    — everything from index 2 onward</span>
+ranked[1:3]    <span class="comment"># [2, 3]       — index 1 up to (not including) 3</span></code></pre>
+
+<p><code>[:k]</code> means "from the start, take <code>k</code> items." That's your top K.</p>
+
+<!-- ============================================ -->
+<h2>The O(n) Optimization: Bucket Sort</h2>
+
+<p>The <code>sorted()</code> approach is O(n log n) because sorting costs that. The NeetCode optimal solution avoids sorting entirely using a clever trick — <strong>bucket sort</strong>:</p>
+
+<pre><code>nums = [1, 1, 1, 2, 2, 3]
+k = 2
+
+<span class="comment"># Step 1: Count frequencies (same as before)</span>
+count = {}
+for num in nums:
+    count[num] = count.get(num, 0) + 1
+<span class="comment"># count = {1: 3, 2: 2, 3: 1}</span>
+
+<span class="comment"># Step 2: Create buckets — index = frequency, value = list of nums with that frequency</span>
+buckets = [[] for _ in range(len(nums) + 1)]
+for num, freq in count.items():
+    buckets[freq].append(num)
+<span class="comment"># buckets = [[], [3], [2], [1], [], [], []]</span>
+<span class="comment">#  index:    0    1    2    3   4  5  6</span>
+<span class="comment">#  meaning: "appears 0 times", "appears 1 time", "appears 2 times", ...</span>
+
+<span class="comment"># Step 3: Walk backwards from highest frequency, collect k items</span>
+result = []
+for i in range(len(buckets) - 1, 0, -1):
+    for num in buckets[i]:
+        result.append(num)
+        if len(result) == k:
+            break
+<span class="comment"># result = [1, 2]</span></code></pre>
+
+<p>The trick: the maximum frequency any element can have is <code>n</code> (the length of the array). So you create a list of <code>n+1</code> empty lists. Each bucket at index <code>i</code> holds elements that appeared exactly <code>i</code> times. Then walk from the end (highest frequency) and collect.</p>
+
+<div class="callout callout-warn">
+  <strong>New syntax in the bucket sort</strong>
+  <code>[[] for _ in range(n)]</code> creates a list of <code>n</code> empty lists. The <code>_</code> is a throwaway variable — you don't care about the loop counter, you just want <code>n</code> empty lists.<br><br>
+  <code>range(len(buckets) - 1, 0, -1)</code> counts backwards. <code>range(start, stop, step)</code> with <code>step=-1</code> goes from <code>start</code> down to <code>stop+1</code>. So <code>range(6, 0, -1)</code> gives <code>6, 5, 4, 3, 2, 1</code>.
+</div>
+
+<!-- ============================================ -->
+<h2>Time &amp; Space Complexity</h2>
+
+<ul>
+  <li><strong>Sorted approach:</strong> O(n log n) time, O(n) space — the sort dominates</li>
+  <li><strong>Bucket sort approach:</strong> O(n) time, O(n) space — no sorting step, just counting and indexing</li>
+</ul>
+
+<div class="callout callout-success">
+  <strong>Which to use on NeetCode?</strong>
+  Both get accepted. The <code>sorted()</code> approach is 3 lines and dead simple. Bucket sort is the "optimal" O(n) solution and what interviewers want to see. Know both — use <code>sorted()</code> in real tools, bucket sort in interviews.
+</div>
+
+<!-- ============================================ -->
+<h2>Why This Matters for Security Work</h2>
+
+<p>"Top K by frequency" is the backbone of SOC triage. Top talkers in network logs, noisiest alert sources, most-contacted domains, most common event IDs — any time you're drowning in log data and need to find what stands out, it's this pattern. Every SIEM does this under the hood.</p>
+
+<!-- ============================================ -->
+<!-- PROJECT SECTION -->
+<!-- ============================================ -->
+
+<div class="task-box">
+<h2>🔧 Blue Team Project — Top Talkers Detector</h2>
+
+<p>Build <span class="filename">top_talkers.py</span> — a network forensics tool. Given a connection log (one destination IP per line, simulating proxy/firewall logs), find the top K most-contacted destinations. SOC analysts use this to spot beaconing C2 servers — a compromised host calling back to the same IP hundreds of times will float to the top.</p>
+
+<h3>Why this matters</h3>
+<p>During incident response, the first question is always "what's this host talking to the most?" A destination contacted 500 times in an hour while everything else is under 10 is a screaming indicator. You're building the detection logic that sits inside every SIEM's "top talkers" dashboard.</p>
+
+<h3>Usage</h3>
+<pre><code>python3 top_talkers.py &lt;log_file&gt; &lt;k&gt;</code></pre>
+
+<h3>What it should do</h3>
+<ul class="checklist">
+  <li>Read the log file (one destination IP per line)</li>
+  <li>Count how many times each destination appears — frequency counting with <code>.get()</code></li>
+  <li>Sort destinations by connection count (highest first) — <code>sorted()</code> with <code>key=</code> and <code>reverse=True</code></li>
+  <li>Print the top K destinations with their connection counts</li>
+  <li>Report total connections and unique destinations</li>
+</ul>
+
+<h3>Expected output</h3>
+<pre><code>$ python3 top_talkers.py connections.log 3
+[*] Top Talkers Detector
+[*] Loaded 50 connections from connections.log
+
+[1] 185.220.101.42  — 15 connections
+[2] 10.0.0.1        — 8 connections
+[3] 192.168.1.100   — 6 connections
+
+[*] Top 3 of 12 unique destinations shown
+
+$ python3 top_talkers.py connections.log 1
+[*] Top Talkers Detector
+[*] Loaded 50 connections from connections.log
+
+[1] 185.220.101.42  — 15 connections
+
+[*] Top 1 of 12 unique destinations shown
+</code></pre>
+
+<h3>Hints</h3>
+<ul>
+  <li>Step 1 is pure lesson #02 — count frequencies with <code>.get(key, 0) + 1</code></li>
+  <li>Step 2: <code>sorted(count, key=count.get, reverse=True)</code> gives you IPs ranked by frequency</li>
+  <li>Step 3: slice with <code>[:k]</code> to grab the top K</li>
+  <li>Remember <code>k</code> comes from <code>sys.argv</code> as a string — cast to <code>int</code></li>
+  <li>Use <code>.strip()</code> on each line when reading</li>
+</ul>
+
+<h3>Testing</h3>
+<pre><code><span class="comment"># Create a test connection log (IPs with varying frequencies):</span>
+python3 -c "
+ips = ['185.220.101.42']*15 + ['10.0.0.1']*8 + ['192.168.1.100']*6 + \
+      ['8.8.8.8']*5 + ['1.1.1.1']*4 + ['93.184.216.34']*3 + \
+      ['172.16.0.5']*3 + ['10.10.10.10']*2 + ['203.0.113.50']*2 + \
+      ['198.51.100.1']*1 + ['52.6.18.200']*1
+import random; random.shuffle(ips)
+with open('connections.log', 'w') as f:
+    f.write('\n'.join(ips))
+"
+
+<span class="comment"># Should show 185.220.101.42 at #1 with 15 connections:</span>
+python3 top_talkers.py connections.log 3
+
+<span class="comment"># Show all unique destinations:</span>
+python3 top_talkers.py connections.log 20
+
+<span class="comment"># Edge case — k=1:</span>
+python3 top_talkers.py connections.log 1</code></pre>
+
+<p style="margin-top: 1.5rem; color: var(--muted); font-style: italic;">
+  Should take 10–15 minutes. The core logic is frequency count + sorted + slice — about 5 lines. The rest is file I/O and formatted printing. Paste your code when done.
+</p>
+</div>
+
+<!-- ============================================ -->
+<!-- NEETCODE SECTION -->
+<!-- ============================================ -->
+
+<div class="neetcode-box">
+<h2>📝 Now Do the NeetCode Problem</h2>
+
+<p>Once your project works, go solve the actual problem:</p>
+<p><strong>NeetCode — Top K Elements in List</strong>: <a href="https://neetcode.io/problems/top-k-elements-in-list" target="_blank">neetcode.io/problems/top-k-elements-in-list</a></p>
+
+<p>Given an integer array <code>nums</code> and an integer <code>k</code>, return the <code>k</code> most frequent elements. You may return the answer in any order.</p>
+
+<p>The <code>sorted()</code> approach gets accepted. For the O(n) flex, try bucket sort.</p>
+</div>
+
+</body>
+</html>
